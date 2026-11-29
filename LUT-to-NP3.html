@@ -248,7 +248,7 @@ figcaption>small{font-size:10px;color:var(--muted)}
           </select></label>
           <label class="field"><span data-i18n="overlayStrengthLabel">副 LUT 占比</span> <output id="overlayStrengthVal">35%</output><input type="range" id="overlayStrength" min="0" max="100" value="35"></label>
           <p class="hint overlay-hint" id="overlayHint"></p>
-          <button type="button" class="secondary overlay-export" id="downloadMergedCube" data-i18n="exportMergedCubeBtn" disabled>导出融合 33³ .cube ↓</button>
+          <button type="button" class="secondary overlay-export" id="downloadMergedCube" data-i18n="exportSingleCubeBtn" disabled>导出 33³ .cube ↓</button>
         </div>
       </details>
       <label class="check-field"><input type="checkbox" id="sceneWeight"><span><strong data-i18n="sceneTitle">按当前预览照片色彩优化</strong><small data-i18n="sceneSub">强风格超纲时优先贴合右侧照片中的主要色彩</small></span></label>
@@ -965,7 +965,7 @@ return {serialize, deserialize};
   else root.LutNP3 = factory(root.NP3Reference, root.NikonModelData);
 })(globalThis, function lutNp3Factory(NP3, MODEL) {
   'use strict';
-  const VERSION = '1.5.3', GUARD_SLACK = {rgb: 4.5, chroma: 3, max: 10}, NEUTRAL_WEIGHT = 2;
+  const VERSION = '1.5.4', GUARD_SLACK = {rgb: 4.5, chroma: 3, max: 10}, NEUTRAL_WEIGHT = 2;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -6319,7 +6319,7 @@ return {serialize, deserialize};
       overlayHintChain:'先完整套用主风格，再把结果送入副风格并按占比叠回；两层完整叠加时可拉高占比。',
       overlayHintPrechain:'先套用副风格（如机内云创 .NP3 底色），再完整叠加主 LUT；100% 时与「原图预览 + 主 LUT」完全一致。',
       exportMergedCubeBtn:'导出融合 33³ .cube ↓',
-      exportSingleCubeBtn:'导出等效 33³ .cube ↓',
+      exportSingleCubeBtn:'导出 33³ .cube ↓',
       stMergedCubeExported:n=>'已导出 33³ LUT：'+n,
       targetAppliedOverlay:(nm,pct,m)=>m==='prechain'?'串联：副 '+pct+'% '+nm+' → 主':m==='chain'?'串联：主 → 副 '+pct+'% '+nm:'混调：主 '+(100-pct)+'% + '+pct+'% '+nm,
       sceneTitle:'按当前预览照片色彩优化',
@@ -6781,9 +6781,8 @@ return {serialize, deserialize};
       }
     }
     if($('downloadMergedCube')){
-      const canExportCube=ready()&&(Boolean(overlayCube)||cube?.sourceFormat==='np3');
-      $('downloadMergedCube').disabled=!canExportCube;
-      $('downloadMergedCube').textContent=(!overlayCube&&cube?.sourceFormat==='np3')?d.exportSingleCubeBtn:d.exportMergedCubeBtn;
+      $('downloadMergedCube').disabled=!ready();
+      $('downloadMergedCube').textContent=overlayCube?d.exportMergedCubeBtn:d.exportSingleCubeBtn;
     }
   }
   function renderTargetCaption(hasTarget){
@@ -7300,7 +7299,7 @@ return {serialize, deserialize};
     $('convert').hidden=!needRetry;
     $('convert').disabled=!ready()||active;
     $('cancel').disabled=false;$('cancel').hidden=!pending;$('progressWrap').hidden=!active;
-    if($('downloadMergedCube'))$('downloadMergedCube').disabled=!(ready()&&(Boolean(overlayCube)||cube?.sourceFormat==='np3'));
+    if($('downloadMergedCube'))$('downloadMergedCube').disabled=!ready();
   }
   function spaceUI(resetOutput=true){
     const d=T(),mode=$('inputSpace').value,isLog=['nlog','flog','flog2','flog2c'].includes(mode);
@@ -8036,7 +8035,7 @@ return {serialize, deserialize};
   if($('saveFitted'))$('saveFitted').addEventListener('click',()=>exportPreviewHd('fitted'));
 
   if($('downloadMergedCube'))$('downloadMergedCube').addEventListener('click',()=>{
-    if(!ready()||(!overlayCube&&cube?.sourceFormat!=='np3'))return;
+    if(!ready())return;
     try{
       const o=opts(false);
       const mainStem=sanitizeStem($('presetName')?.value||sourceName,'Primary');
