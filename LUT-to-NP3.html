@@ -152,9 +152,10 @@ figcaption>small{font-size:10px;color:var(--muted)}
 .result{padding:18px 20px;margin-top:16px}
 .result-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tag{font-size:9px;letter-spacing:.8px;color:var(--green);border:1px solid #d1d8cd;border-radius:4px;padding:3px 7px}
-.export-fields{display:flex;gap:12px;align-items:flex-end;margin-top:4px}
-.export-fields .field{flex:1;margin-top:10px}
-.export-fields .slot{max-width:110px}
+.export-fields{display:flex;gap:12px;align-items:flex-end;margin-top:4px;flex-wrap:wrap}
+.export-fields .field{flex:1 1 160px;margin-top:10px}
+.export-fields .name-mode{flex:0 1 190px;min-width:160px}
+.export-fields .slot{flex:0 0 96px;max-width:110px}
 .export-fields button{height:38px}
 .export-hint{margin-top:10px}
 .export-hint code{background:#f0efe9;padding:1px 5px;border-radius:3px;font-size:10.5px}
@@ -335,10 +336,14 @@ figcaption>small{font-size:10px;color:var(--muted)}
         <div class="result-heading"><div class="step"><span>03</span><h2 data-i18n="step3">导出相机配置</h2></div><span class="tag">FLEXIBLE COLOR · 0310</span></div>
         <div class="export-fields">
           <label class="field"><span data-i18n="nameLabel">相机中显示的名称</span><input id="presetName" maxlength="19" value="My LUT" placeholder="1–19 个英文/数字字符"></label>
-          <label class="field slot"><span data-i18n="slotLabel">卡槽编号</span><input id="slot" type="number" min="1" max="99" step="1" value="1"></label>
+          <label class="field name-mode"><span data-i18n="fileNameModeLabel">导出文件名</span><select id="exportNameMode">
+            <option value="lut" data-i18n="fnModeLut" selected>沿用 LUT 名称</option>
+            <option value="piccon" data-i18n="fnModePiccon">相机槽位 PICCON01–99</option>
+          </select></label>
+          <label class="field slot" id="slotField" hidden><span data-i18n="slotLabel">卡槽编号</span><input id="slot" type="number" min="1" max="99" step="1" value="1"></label>
           <button class="primary" id="download" data-i18n="downloadBtn" disabled>下载 NP3 ↓</button>
         </div>
-        <p class="hint export-hint" id="exportHint">放入存储卡 <code>NIKON/CUSTOMPC/PICCON01.NP3</code>，在相机「管理优化校准 → 载入/保存 → 复制到照相机」中导入。</p>
+        <p class="hint export-hint" id="exportHint">默认沿用 LUT 名称保存（适合归档、尼康工坊或滤镜槽管理器导入）；若需直接复制到存储卡 <code>NIKON/CUSTOMPC/</code> 导入相机，请将导出文件名切换为 <code>PICCON01–99</code>。</p>
       </div>
     </section>
   </div>
@@ -965,7 +970,7 @@ return {serialize, deserialize};
   else root.LutNP3 = factory(root.NP3Reference, root.NikonModelData);
 })(globalThis, function lutNp3Factory(NP3, MODEL) {
   'use strict';
-  const VERSION = '1.5.4', GUARD_SLACK = {rgb: 4.5, chroma: 3, max: 10}, NEUTRAL_WEIGHT = 2;
+  const VERSION = '1.5.5', GUARD_SLACK = {rgb: 4.5, chroma: 3, max: 10}, NEUTRAL_WEIGHT = 2;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -6398,8 +6403,12 @@ return {serialize, deserialize};
       step3:'导出相机配置',
       nameLabel:'相机中显示的名称',
       namePlaceholder:'1–19 个英文/数字字符',
+      fileNameModeLabel:'导出文件名',
+      fnModeLut:'沿用 LUT 名称',
+      fnModePiccon:'相机槽位 PICCON01–99',
       slotLabel:'卡槽编号',
       downloadBtn:'下载 NP3 ↓',
+      exportHintLut:'默认沿用 LUT 名称保存（适合归档、尼康工坊或滤镜槽管理器导入）；若需直接复制到存储卡 <code>NIKON/CUSTOMPC/</code> 导入相机，请将导出文件名切换为 <code>PICCON01–99</code>。',
       exportHint:'放入存储卡 <code>NIKON/CUSTOMPC/PICCON01.NP3</code>，在相机「管理优化校准 → 载入/保存 → 复制到照相机」中导入。',
       stIdle:'选择内置胶片或拖入 .cube 自动生成预览。',
       stScheduled:'正在准备自动拟合…',
@@ -6564,8 +6573,12 @@ return {serialize, deserialize};
       step3:'Export Picture Control',
       nameLabel:'In-Camera Display Name',
       namePlaceholder:'1–19 ASCII characters',
+      fileNameModeLabel:'Export Filename',
+      fnModeLut:'Keep LUT Name',
+      fnModePiccon:'Camera Slot PICCON01–99',
       slotLabel:'Card Slot',
       downloadBtn:'Download NP3 ↓',
+      exportHintLut:'Saved using the LUT filename (ideal for organizing, Nikon NX Studio, or Slot Manager). To copy directly into <code>NIKON/CUSTOMPC/</code> for in-camera card import, switch Export Filename to <code>PICCON01–99</code>.',
       exportHint:'Copy <code>PICCON01.NP3</code> to <code>NIKON/CUSTOMPC/</code> on your memory card, then import via Manage Picture Control → Load/Save → Copy to camera.',
       stIdle:'Choose a built-in look or drop a .cube file to generate a preview.',
       stScheduled:'Preparing automatic fit…',
@@ -6692,7 +6705,7 @@ return {serialize, deserialize};
   }
 
   const PREVIEW_MAX=1600,EXPORT_MAX=4096,EXPORT_JPG_Q=0.95;
-  let cube=null,preLut=null,overlayCube=null,overlayName='',overlayPreset=null,overlayVersion=0,overlayError='',result=null,shownResult=null,baseParams=null,activeParams=null,busy=false,sourceName='',sourcePreset=null,photoVersion=0,photoTaskGen=0,photoState=null,lutVersion=0,preVersion=0;
+  let cube=null,preLut=null,overlayCube=null,overlayName='',overlayPreset=null,overlayVersion=0,overlayError='',result=null,shownResult=null,baseParams=null,activeParams=null,busy=false,sourceName='',sourcePreset=null,presetNameEdited=false,photoVersion=0,photoTaskGen=0,photoState=null,lutVersion=0,preVersion=0;
   let fitGeneration=0,activeGeneration=null,fitTimer=null,previewTimer=null,manualTimer=null,manualSettleTimer=null,queuedFit=false;
   let fitKey='fitIdle',origKind='ref',origCustom='',statusState={kind:'stIdle',arg1:'',arg2:''};
   let srcRgbaCache=null,sceneSamplesCache=null,targetLutCache=null,fitLutCache=null;
@@ -7334,7 +7347,7 @@ return {serialize, deserialize};
     if($('overlayPlaceholder'))$('overlayPlaceholder').textContent=d.overlayPlaceholder;
     if($('overlayPickOpt'))$('overlayPickOpt').textContent=d.overlayPickOpt;
     if($('presetName'))$('presetName').placeholder=d.namePlaceholder;
-    if($('exportHint'))$('exportHint').innerHTML=d.exportHint;
+    renderExportNameUI();
     if(!busy&&$('progressText'))$('progressText').textContent=d.progStart;
     if(!preLut&&$('preInfo'))$('preInfo').textContent=fitKey==='fitPreErr'?d.preInfoFailed:d.preInfoIdle;
     for(const g of optgroups)g.el.label=d.groups[g.raw]||g.raw;
@@ -7479,7 +7492,7 @@ return {serialize, deserialize};
     const version=++lutVersion;cube=null;sourceName='';showPresetInfo(null);resetToneOffsets();invalidate(true);fitKey='fitReading';fitState();setStatusKey('stReading');
     try{
       const parsed=await parseLookFile(file);if(version!==lutVersion)return;
-      cube=parsed;cube._kb=Math.max(1,Math.round(file.size/1024));sourceName=file.name;
+      cube=parsed;cube._kb=Math.max(1,Math.round(file.size/1024));sourceName=file.name;presetNameEdited=false;
       if(cube.sourceFormat==='np3'){
         resetPresetSettings();
         if($('baseline')){$('baseline').value='standard';renderBaselineHint();}
@@ -8058,7 +8071,37 @@ return {serialize, deserialize};
     }catch(e){setStatusError(e);}
   });
 
-  function filename(){const slot=Number($('slot').value);if(!Number.isInteger(slot)||slot<1||slot>99)throw Error('卡槽编号须为 1–99。');return 'PICCON'+String(slot).padStart(2,'0');}
+  function sanitizeFilenameStem(s,fallback='My_LUT'){
+    const clean=String(s||'').replace(/\.(cube|np3)$/i,'').replace(/[\\/:*?"<>|\x00-\x1f]+/g,'_').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,'');
+    return clean.slice(0,64)||fallback;
+  }
+  function exportNameMode(){return $('exportNameMode')?.value==='piccon'?'piccon':'lut';}
+  function renderExportNameUI(){
+    const isPiccon=exportNameMode()==='piccon';
+    if($('slotField'))$('slotField').hidden=!isPiccon;
+    if($('exportHint'))$('exportHint').innerHTML=isPiccon?T().exportHint:T().exportHintLut;
+  }
+  function filename(){
+    if(exportNameMode()==='piccon'){
+      const slot=Number($('slot').value);
+      if(!Number.isInteger(slot)||slot<1||slot>99)throw Error('卡槽编号须为 1–99。');
+      return 'PICCON'+String(slot).padStart(2,'0');
+    }
+    const baseRaw=(!sourcePreset&&!presetNameEdited&&sourceName)?sourceName:($('presetName')?.value||sourceName);
+    const mainStem=sanitizeFilenameStem(baseRaw,'My_LUT');
+    const o=opts(false);
+    const pct=Math.round((o.overlayStrength||0)*100);
+    if(overlayCube&&pct>0){
+      const ovRaw=overlayPreset?overlayPreset.cameraName:overlayName;
+      const ovStem=sanitizeFilenameStem(ovRaw,'Overlay');
+      if(o.overlayMode==='prechain')return sanitizeFilenameStem(ovStem+'_'+pct+'to_'+mainStem,mainStem);
+      const tag=o.overlayMode==='chain'?'chain':'blend';
+      return sanitizeFilenameStem(mainStem+'+'+ovStem+'_'+tag+pct,mainStem);
+    }
+    return mainStem;
+  }
+  if($('presetName'))$('presetName').addEventListener('input',()=>{presetNameEdited=true;});
+  if($('exportNameMode'))$('exportNameMode').addEventListener('change',renderExportNameUI);
   $('download').addEventListener('click',()=>{
     if(!result||!activeParams)return;
     try{
