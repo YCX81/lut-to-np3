@@ -24,7 +24,7 @@
    - **叠加副 LUT / NP3（2 层双向混调，默认折叠）**：在步骤 02 展开后可选内置胶片或加载本地 **`.cube` / `.NP3`** 作为副风格，支持 **`.cube + .NP3`**、**`.NP3 + .cube`**、**`.NP3 + .NP3`** 与 **`.cube + .cube`** 全组合混调；提供**平行混调（默认推荐，原图分别走主/副风格后按比例融合，不叠双倍反差）**与**前后串联（主风格 → 副风格）**两种模式，副风格默认占比 `35%`，并支持一键**导出等效 / 融合 `33³ .cube`**（纯 sRGB→sRGB，可直接导入 Lightroom / DaVinci Resolve，单 `.NP3` 导入亦可直接转出 `.cube`）。
    - **按当前预览照片色彩优化**：遇到超出尼康参数全局表达能力的强风格 LUT 时，优先贴合当前画面中的色彩分布。
    - **机内质感与微调**（默认折叠）：按需展开，支持微调**曝光补偿**、对比度、暗部黑位／褪色感、**白平衡（色温冷暖／色调绿品）**、**色相偏移**、饱和度偏移，以及写入机内 `.NP3` 的清晰度与锐化（含标准／胶片柔化／街拍硬朗快捷预设）。
-5. 点击 **下载 NP3**，将生成的 `PICCON01.NP3`～`PICCON99.NP3` 放入存储卡 `NIKON/CUSTOMPC/` 目录，在支持 Flexible Color 的尼康机身（如 Z8 C 3.00+、Z6 III、Zf v2.0+、Z50 II、Z5 II 等）「管理优化校准 → 载入/保存 → 复制到照相机」中导入，或导入尼康工坊（NX Studio）使用。
+5. 点击 **下载 NP3**（默认沿用当前 LUT / 风格名称导出 `.NP3`，便于归档及导入尼康工坊 NX Studio 或滤镜槽管理器；若需直接放入存储卡 `NIKON/CUSTOMPC/` 目录通过相机菜单「管理优化校准 → 载入/保存 → 复制到照相机」导入，请将导出文件名切换为 **`PICCON01–99`**，支持 Z8 C 3.00+、Z6 III、Zf v2.0+、Z50 II、Z5 II 等支持 Flexible Color 的尼康机身）。
 
 <a id="compare"></a>
 
@@ -107,7 +107,7 @@ A single-file, 100% client-side converter that fits `.cube` LUTs into **Nikon Im
    - **Overlay LUT / NP3 (Bidirectional 2-Layer Blending, collapsed by default)**: Expand inside Step 02 to layer any built-in preset or local **`.cube` / `.NP3`** file on top of your primary look — supports **`.cube + .NP3`**, **`.NP3 + .cube`**, **`.NP3 + .NP3`**, and **`.cube + .cube`** mixing. Includes **Parallel Blend (default — applies both looks independently and mixes without doubling contrast)** and **Serial Chain (`Primary → Secondary`)**, defaults to `35%` weight, and supports one-click **Export `33³ .cube`** (pure sRGB→sRGB for Lightroom / DaVinci Resolve — also converts a single `.NP3` directly to `.cube`).
    - **Optimize for Current Photo**: Prioritizes colors present in your current preview image when fitting strong stylistic LUTs that exceed global parameter limits.
    - **In-Camera Texture & Fine-Tune** *(collapsed by default)*: Expand to adjust **Exposure Offset**, Contrast, Black Point / Matte, **White Balance (Temp & Tint)**, **Hue Shift**, and Saturation, or configure in-camera Clarity and Sharpening written directly into the `.NP3` file (`Standard` / `Soft Film` / `Crisp Street` quick presets included).
-5. Click **Download NP3 ↓**, copy the generated `PICCON01.NP3`–`PICCON99.NP3` file into `NIKON/CUSTOMPC/` on your memory card, and import it on Flexible Color-capable Nikon cameras (Z8 FW 3.00+, Z6 III, Zf FW 2.0+, Z50 II, Z5 II, etc.) via **Manage Picture Control → Load/Save → Copy to camera**, or load it directly in **Nikon NX Studio**.
+5. Click **Download NP3 ↓** (defaults to keeping your LUT / look name as the `.NP3` filename for easy organizing and importing into Nikon NX Studio or Slot Manager; to copy directly into `NIKON/CUSTOMPC/` for in-camera import via **Manage Picture Control → Load/Save → Copy to camera** on Z8 FW 3.00+, Z6 III, Zf FW 2.0+, Z50 II, Z5 II, etc., switch **Export Filename** to **`PICCON01–99`**).
 
 ### Sample Comparisons (Original / Target LUT / Exported NP3)
 
