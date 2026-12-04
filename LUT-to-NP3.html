@@ -157,6 +157,11 @@ figcaption>small{font-size:10px;color:var(--muted)}
 .export-fields .name-mode{flex:0 1 190px;min-width:160px}
 .export-fields .slot{flex:0 0 96px;max-width:110px}
 .export-fields button{height:38px}
+.export-fields input.invalid{border-color:#c6432b;background:#fff8f6;box-shadow:0 0 0 2px rgba(198,67,43,.14)}
+.name-alert{margin-top:10px;padding:9px 12px;border-radius:6px;border:1px solid #e6b89c;background:#fff7f0;color:#9a3412;font-size:11.5px;line-height:1.55;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.name-alert.info{border-color:#e5d3a8;background:#fdfaf0;color:#7a5612}
+.name-suggest-btn{height:auto;padding:4px 10px;font-size:11px;font-weight:600;border-radius:4px;border:1px solid #d98254;background:#fff;color:#9a3412;cursor:pointer;white-space:nowrap}
+.name-suggest-btn:hover{background:#ffefe5}
 .export-hint{margin-top:10px}
 .export-hint code{background:#f0efe9;padding:1px 5px;border-radius:3px;font-size:10.5px}
 [hidden]{display:none!important}
@@ -337,13 +342,14 @@ figcaption>small{font-size:10px;color:var(--muted)}
         <div class="export-fields">
           <label class="field"><span data-i18n="nameLabel">相机中显示的名称</span><input id="presetName" maxlength="19" value="My LUT" placeholder="1–19 个英文/数字字符"></label>
           <label class="field name-mode"><span data-i18n="fileNameModeLabel">导出文件名</span><select id="exportNameMode">
-            <option value="lut" data-i18n="fnModeLut" selected>沿用 LUT 名称</option>
+            <option value="lut" data-i18n="fnModeLut" selected>沿用英文 LUT 名</option>
             <option value="piccon" data-i18n="fnModePiccon">相机槽位 PICCON01–99</option>
           </select></label>
           <label class="field slot" id="slotField" hidden><span data-i18n="slotLabel">卡槽编号</span><input id="slot" type="number" min="1" max="99" step="1" value="1"></label>
           <button class="primary" id="download" data-i18n="downloadBtn" disabled>下载 NP3 ↓</button>
         </div>
-        <p class="hint export-hint" id="exportHint">默认沿用 LUT 名称保存（适合归档、尼康工坊或滤镜槽管理器导入）；若需直接复制到存储卡 <code>NIKON/CUSTOMPC/</code> 导入相机，请将导出文件名切换为 <code>PICCON01–99</code>。</p>
+        <div class="name-alert" id="nameAlert" hidden><span id="nameAlertText"></span><button type="button" class="name-suggest-btn" id="nameSuggestBtn" hidden></button></div>
+        <p class="hint export-hint" id="exportHint">默认沿用英文 LUT 名称保存，可直接放入存储卡根目录或 <code>NIKON/CUSTOMPC/</code> 导入相机（每目录最多 30 个；批量超 30 个或兼容旧机型可切换 <code>PICCON01–99</code>，最多 99 个）。尼康相机不支持中文文件名与中文机内名称。</p>
       </div>
     </section>
   </div>
@@ -6404,12 +6410,16 @@ return {serialize, deserialize};
       nameLabel:'相机中显示的名称',
       namePlaceholder:'1–19 个英文/数字字符',
       fileNameModeLabel:'导出文件名',
-      fnModeLut:'沿用 LUT 名称',
+      fnModeLut:'沿用英文 LUT 名',
       fnModePiccon:'相机槽位 PICCON01–99',
       slotLabel:'卡槽编号',
       downloadBtn:'下载 NP3 ↓',
-      exportHintLut:'默认沿用 LUT 名称保存（适合归档、尼康工坊或滤镜槽管理器导入）；若需直接复制到存储卡 <code>NIKON/CUSTOMPC/</code> 导入相机，请将导出文件名切换为 <code>PICCON01–99</code>。',
-      exportHint:'放入存储卡 <code>NIKON/CUSTOMPC/PICCON01.NP3</code>，在相机「管理优化校准 → 载入/保存 → 复制到照相机」中导入。',
+      exportHintLut:'默认沿用英文 LUT 名称保存，可直接放入存储卡根目录或 <code>NIKON/CUSTOMPC/</code> 导入相机（每目录最多 30 个；批量超 30 个或兼容旧机型可切换 <code>PICCON01–99</code>，最多 99 个）。尼康相机不支持中文文件名与中文机内名称。',
+      exportHint:'放入存储卡 <code>NIKON/CUSTOMPC/PICCON01.NP3</code>（最多 99 个，兼容所有支持 NP3 的尼康机型），在相机「管理优化校准 → 载入/保存 → 复制到照相机」中导入。',
+      nameAlertNonAsciiSource:src=>'检测到原文件名「'+src+'」含中文或非 ASCII 字符。尼康相机读卡导入与机内名称均不支持中文（含中文文件名会被相机直接跳过），请在上方输入英文/数字名称（1–19 个 ASCII 字符）后再导出。',
+      nameAlertInvalidInput:'尼康相机不支持中文名称或空名称，请在上方输入 1–19 个英文、数字或半角符号（ASCII）后再导出。',
+      nameAlertOverlayNonAscii:(src,ascii)=>'副风格「'+src+'」含中文，导出文件名将自动使用英文标识「'+ascii+'」以确保相机读卡可识别。',
+      nameSuggestApply:s=>'填入建议英文名：'+s,
       stIdle:'选择内置胶片或拖入 .cube 自动生成预览。',
       stScheduled:'正在准备自动拟合…',
       stReading:'正在读取 LUT…',
@@ -6574,12 +6584,16 @@ return {serialize, deserialize};
       nameLabel:'In-Camera Display Name',
       namePlaceholder:'1–19 ASCII characters',
       fileNameModeLabel:'Export Filename',
-      fnModeLut:'Keep LUT Name',
+      fnModeLut:'Keep English LUT Name',
       fnModePiccon:'Camera Slot PICCON01–99',
       slotLabel:'Card Slot',
       downloadBtn:'Download NP3 ↓',
-      exportHintLut:'Saved using the LUT filename (ideal for organizing, Nikon NX Studio, or Slot Manager). To copy directly into <code>NIKON/CUSTOMPC/</code> for in-camera card import, switch Export Filename to <code>PICCON01–99</code>.',
-      exportHint:'Copy <code>PICCON01.NP3</code> to <code>NIKON/CUSTOMPC/</code> on your memory card, then import via Manage Picture Control → Load/Save → Copy to camera.',
+      exportHintLut:'Saved using the English/ASCII LUT name — copy directly to your memory card root or <code>NIKON/CUSTOMPC/</code> to import on camera (up to 30 files per folder; switch to <code>PICCON01–99</code> for up to 99 files or older bodies). Nikon cameras skip non-ASCII filenames and require ASCII in-camera names.',
+      exportHint:'Copy <code>PICCON01.NP3</code> to <code>NIKON/CUSTOMPC/</code> on your memory card (up to 99 slots), then import via Manage Picture Control → Load/Save → Copy to camera.',
+      nameAlertNonAsciiSource:src=>'Filename "'+src+'" contains non-ASCII characters. Nikon cameras skip non-ASCII filenames on card import and require ASCII in-camera names — enter an English/ASCII name (1–19 chars) above before exporting.',
+      nameAlertInvalidInput:'Nikon cameras do not support non-ASCII or empty names. Please enter 1–19 printable ASCII characters (English letters, digits, or standard symbols) above before exporting.',
+      nameAlertOverlayNonAscii:(src,ascii)=>'Overlay filename "'+src+'" contains non-ASCII characters; export filename will use ASCII "'+ascii+'" for camera card compatibility.',
+      nameSuggestApply:s=>'Use suggested ASCII: '+s,
       stIdle:'Choose a built-in look or drop a .cube file to generate a preview.',
       stScheduled:'Preparing automatic fit…',
       stReading:'Reading LUT…',
@@ -6686,6 +6700,7 @@ return {serialize, deserialize};
   }
   function translateError(msg){
     if(lang==='zh'||!msg)return msg;
+    if(msg.includes('尼康相机不支持中文'))return 'Nikon cameras do not support non-ASCII or empty names. Please enter 1–19 printable ASCII characters in In-Camera Display Name before exporting.';
     if(msg.includes('ASCII'))return 'NP3 name must be 1–19 ASCII characters.';
     if(msg.includes('请选择 .cube'))return 'Please choose a .cube or .NP3 file.';
     if(msg.includes('Flexible Color（0310）'))return 'Only Nikon Flexible Color (0310) .NP3 files are supported; legacy 0100/0200 Picture Controls are not supported.';
@@ -6705,7 +6720,7 @@ return {serialize, deserialize};
   }
 
   const PREVIEW_MAX=1600,EXPORT_MAX=4096,EXPORT_JPG_Q=0.95;
-  let cube=null,preLut=null,overlayCube=null,overlayName='',overlayPreset=null,overlayVersion=0,overlayError='',result=null,shownResult=null,baseParams=null,activeParams=null,busy=false,sourceName='',sourcePreset=null,presetNameEdited=false,photoVersion=0,photoTaskGen=0,photoState=null,lutVersion=0,preVersion=0;
+  let cube=null,preLut=null,overlayCube=null,overlayName='',overlayPreset=null,overlayVersion=0,overlayError='',result=null,shownResult=null,baseParams=null,activeParams=null,busy=false,sourceName='',sourcePreset=null,presetNameEdited=false,sourceHasNonAscii=false,nameSuggestion='',photoVersion=0,photoTaskGen=0,photoState=null,lutVersion=0,preVersion=0;
   let fitGeneration=0,activeGeneration=null,fitTimer=null,previewTimer=null,manualTimer=null,manualSettleTimer=null,queuedFit=false;
   let fitKey='fitIdle',origKind='ref',origCustom='',statusState={kind:'stIdle',arg1:'',arg2:''};
   let srcRgbaCache=null,sceneSamplesCache=null,targetLutCache=null,fitLutCache=null;
@@ -6797,6 +6812,7 @@ return {serialize, deserialize};
       $('downloadMergedCube').disabled=!ready();
       $('downloadMergedCube').textContent=overlayCube?d.exportMergedCubeBtn:d.exportSingleCubeBtn;
     }
+    renderExportNameUI();
   }
   function renderTargetCaption(hasTarget){
     if(!$('targetCaption'))return;
@@ -7492,7 +7508,8 @@ return {serialize, deserialize};
     const version=++lutVersion;cube=null;sourceName='';showPresetInfo(null);resetToneOffsets();invalidate(true);fitKey='fitReading';fitState();setStatusKey('stReading');
     try{
       const parsed=await parseLookFile(file);if(version!==lutVersion)return;
-      cube=parsed;cube._kb=Math.max(1,Math.round(file.size/1024));sourceName=file.name;presetNameEdited=false;
+      cube=parsed;cube._kb=Math.max(1,Math.round(file.size/1024));sourceName=file.name;presetNameEdited=false;sourceHasNonAscii=false;nameSuggestion='';
+      const fileStem=file.name.replace(/\.(cube|np3)$/i,'');
       if(cube.sourceFormat==='np3'){
         resetPresetSettings();
         if($('baseline')){$('baseline').value='standard';renderBaselineHint();}
@@ -7503,12 +7520,29 @@ return {serialize, deserialize};
           if($('mClarity'))$('mClarity').value=String(tx.clarity);
           updateManualLabels();
         }
-        const rawNm=cube.np3Meta?.name||file.name.replace(/\.np3$/i,'');
-        $('presetName').value=rawNm.replace(/[^\x20-\x7e]/g,'').slice(0,19)||'My LUT';
+        const metaRaw=cube.np3Meta?.name||'';
+        sourceHasNonAscii=hasNonAscii(fileStem)||(metaRaw?hasNonAscii(metaRaw):false);
+        const asciiFromMeta=sanitizeAsciiFilenameStem(metaRaw,'').slice(0,19);
+        const asciiFromFile=sanitizeAsciiFilenameStem(fileStem,'').slice(0,19);
+        if(sourceHasNonAscii){
+          $('presetName').value='';
+          nameSuggestion=asciiFromMeta||asciiFromFile;
+        }else{
+          $('presetName').value=asciiFromMeta||asciiFromFile||'My LUT';
+        }
+      }else if(preset){
+        $('presetName').value=preset.cameraName;
       }else{
-        $('presetName').value=preset?preset.cameraName:file.name.replace(/\.cube$/i,'').replace(/[^\x20-\x7e]/g,'').slice(0,19)||'My LUT';
+        sourceHasNonAscii=hasNonAscii(fileStem);
+        const asciiFromFile=sanitizeAsciiFilenameStem(fileStem,'').slice(0,19);
+        if(sourceHasNonAscii){
+          $('presetName').value='';
+          nameSuggestion=asciiFromFile;
+        }else{
+          $('presetName').value=asciiFromFile||'My LUT';
+        }
       }
-      showPresetInfo(preset);renderFileBox();renderOverlayUI();
+      showPresetInfo(preset);renderFileBox();renderOverlayUI();renderExportNameUI();
       if(ready()){scheduleFit(0);await Promise.resolve();if(version!==lutVersion)return;}
       preview();
       if(!ready()){fitKey='fitNeedPre';fitState();setStatusKey('stWaitPre');}
@@ -8071,15 +8105,42 @@ return {serialize, deserialize};
     }catch(e){setStatusError(e);}
   });
 
-  function sanitizeFilenameStem(s,fallback='My_LUT'){
-    const clean=String(s||'').replace(/\.(cube|np3)$/i,'').replace(/[\\/:*?"<>|\x00-\x1f]+/g,'_').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,'');
+  function hasNonAscii(s){return /[^\x20-\x7e]/.test(String(s||''));}
+  function sanitizeAsciiFilenameStem(s,fallback='My_LUT'){
+    const clean=String(s||'').replace(/\.(cube|np3)$/i,'').replace(/[^\x20-\x7e]+/g,' ').replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,'');
     return clean.slice(0,64)||fallback;
   }
   function exportNameMode(){return $('exportNameMode')?.value==='piccon'?'piccon':'lut';}
   function renderExportNameUI(){
+    const d=T();
     const isPiccon=exportNameMode()==='piccon';
     if($('slotField'))$('slotField').hidden=!isPiccon;
-    if($('exportHint'))$('exportHint').innerHTML=isPiccon?T().exportHint:T().exportHintLut;
+    if($('exportHint'))$('exportHint').innerHTML=isPiccon?d.exportHint:d.exportHintLut;
+    const rawVal=String($('presetName')?.value||'');
+    const trimmed=rawVal.trim();
+    const invalidInput=!trimmed||hasNonAscii(rawVal)||rawVal.length>19;
+    const pct=overlayCube?Math.round(Number($('overlayStrength')?.value||0)):0;
+    const ovHasNonAscii=!isPiccon&&Boolean(overlayCube)&&pct>0&&!overlayPreset&&hasNonAscii(overlayName);
+    if($('presetName'))$('presetName').classList.toggle('invalid',Boolean(cube)&&invalidInput);
+    const alertEl=$('nameAlert'),alertTxt=$('nameAlertText'),sugBtn=$('nameSuggestBtn');
+    if(!alertEl||!alertTxt)return;
+    if(cube&&sourceHasNonAscii&&!presetNameEdited&&!trimmed){
+      alertEl.hidden=false;alertEl.classList.toggle('info',false);
+      alertTxt.textContent=d.nameAlertNonAsciiSource(sourceName);
+      if(sugBtn){sugBtn.hidden=!nameSuggestion;if(nameSuggestion)sugBtn.textContent=d.nameSuggestApply(nameSuggestion);}
+    }else if(cube&&invalidInput){
+      alertEl.hidden=false;alertEl.classList.toggle('info',false);
+      alertTxt.textContent=d.nameAlertInvalidInput;
+      if(sugBtn){const showSug=Boolean(nameSuggestion&&!trimmed);sugBtn.hidden=!showSug;if(showSug)sugBtn.textContent=d.nameSuggestApply(nameSuggestion);}
+    }else if(cube&&ovHasNonAscii){
+      const ovAscii=sanitizeAsciiFilenameStem(overlayName,'Overlay');
+      alertEl.hidden=false;alertEl.classList.toggle('info',true);
+      alertTxt.textContent=d.nameAlertOverlayNonAscii(overlayName,ovAscii);
+      if(sugBtn)sugBtn.hidden=true;
+    }else{
+      alertEl.hidden=true;alertEl.classList.toggle('info',false);
+      if(sugBtn)sugBtn.hidden=true;
+    }
   }
   function filename(){
     if(exportNameMode()==='piccon'){
@@ -8087,27 +8148,38 @@ return {serialize, deserialize};
       if(!Number.isInteger(slot)||slot<1||slot>99)throw Error('卡槽编号须为 1–99。');
       return 'PICCON'+String(slot).padStart(2,'0');
     }
-    const baseRaw=(!sourcePreset&&!presetNameEdited&&sourceName)?sourceName:($('presetName')?.value||sourceName);
-    const mainStem=sanitizeFilenameStem(baseRaw,'My_LUT');
+    const baseRaw=(!sourcePreset&&!presetNameEdited&&!sourceHasNonAscii&&sourceName)?sourceName:($('presetName')?.value||sourceName);
+    const mainStem=sanitizeAsciiFilenameStem(baseRaw,'My_LUT');
     const o=opts(false);
     const pct=Math.round((o.overlayStrength||0)*100);
     if(overlayCube&&pct>0){
       const ovRaw=overlayPreset?overlayPreset.cameraName:overlayName;
-      const ovStem=sanitizeFilenameStem(ovRaw,'Overlay');
-      if(o.overlayMode==='prechain')return sanitizeFilenameStem(ovStem+'_'+pct+'to_'+mainStem,mainStem);
+      const ovStem=sanitizeAsciiFilenameStem(ovRaw,'Overlay');
+      if(o.overlayMode==='prechain')return sanitizeAsciiFilenameStem(ovStem+'_'+pct+'to_'+mainStem,mainStem);
       const tag=o.overlayMode==='chain'?'chain':'blend';
-      return sanitizeFilenameStem(mainStem+'+'+ovStem+'_'+tag+pct,mainStem);
+      return sanitizeAsciiFilenameStem(mainStem+'+'+ovStem+'_'+tag+pct,mainStem);
     }
     return mainStem;
   }
-  if($('presetName'))$('presetName').addEventListener('input',()=>{presetNameEdited=true;});
+  if($('presetName'))$('presetName').addEventListener('input',()=>{presetNameEdited=true;renderExportNameUI();});
+  if($('nameSuggestBtn'))$('nameSuggestBtn').addEventListener('click',()=>{
+    if(!nameSuggestion||!$('presetName'))return;
+    $('presetName').value=nameSuggestion;presetNameEdited=true;renderExportNameUI();
+    if(result&&statusState.error)setStatusKey('stDone');
+  });
   if($('exportNameMode'))$('exportNameMode').addEventListener('change',renderExportNameUI);
   $('download').addEventListener('click',()=>{
     if(!result||!activeParams)return;
     try{
+      const camName=String($('presetName').value||'');
+      if(!camName.trim()||hasNonAscii(camName)||camName.length>19){
+        renderExportNameUI();
+        $('presetName')?.focus?.();
+        throw Error('尼康相机不支持中文或空名称，请先在「相机中显示的名称」输入 1–19 个英文、数字或半角符号（ASCII）。');
+      }
       const fn=filename();
-      save(C.encodeNP3(activeParams,$('presetName').value),'application/octet-stream',fn+'.NP3');
-      setStatusKey('stExported',fn,$('presetName').value);
+      save(C.encodeNP3(activeParams,camName),'application/octet-stream',fn+'.NP3');
+      setStatusKey('stExported',fn,camName);
     }catch(e){setStatusError(e);}
   });
 
