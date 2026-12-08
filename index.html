@@ -20,11 +20,13 @@ header{max-width:1460px;margin:auto;padding:18px 34px;display:flex;justify-conte
 .mark span{color:#ee9475;font:17px sans-serif}
 .header-right{display:flex;align-items:center;gap:14px}
 .private{font-size:11px;color:var(--green)}
-.lang-select-wrap{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 8px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--ink);cursor:pointer;transition:border-color .15s}
-.lang-select-wrap:hover{border-color:#c4c8bc}
+.lang-select-wrap{position:relative;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--ink);font-size:12px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+.lang-select-wrap:hover{border-color:#c4c8bc;background:#f1f0ea}
 .lang-select-wrap:focus-within{outline:2px solid #da9c7a;outline-offset:2px}
-.lang-globe{font-size:12px;line-height:1;user-select:none}
-.lang-select{border:0;background:transparent;color:var(--ink);font-size:11.5px;font-weight:500;padding:0 2px 0 0;height:100%;cursor:pointer;outline:none}
+.lang-globe{display:block;flex:none;color:var(--muted);pointer-events:none}
+.lang-label{display:inline-block;line-height:1;white-space:nowrap;pointer-events:none}
+.lang-caret{display:block;flex:none;color:var(--muted);pointer-events:none;margin-left:-1px}
+.lang-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;cursor:pointer;font-size:13px}
 .lang-select:focus-visible{outline:none}
 main{max-width:1460px;margin:auto;padding:24px 34px 36px}
 .workspace{display:grid;grid-template-columns:305px minmax(0,1fr);gap:26px;align-items:start}
@@ -194,8 +196,10 @@ figcaption>small{font-size:10px;color:var(--muted)}
   <div class="brand"><span class="mark">N<span>↗</span></span><div><strong>LUT → NP3 <span class="ver" id="appVersion"></span></strong><small data-i18n="brandSub">Nikon Flexible Color 离线转换器</small></div></div>
   <div class="header-right">
     <span class="private" id="privacyBadge">● 本地离线运行 · 支持内置胶片与相机 RAW 预览</span>
-    <label class="lang-select-wrap" id="langSwitch" title="Language">
-      <span class="lang-globe" aria-hidden="true">🌐</span>
+    <div class="lang-select-wrap" id="langSwitch" title="Language">
+      <svg class="lang-globe" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8a9.5 9.5 0 0 1 0 12.4M8 1.8a9.5 9.5 0 0 0 0 12.4"/></svg>
+      <span class="lang-label" id="langLabel" aria-hidden="true">English</span>
+      <svg class="lang-caret" viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 3.6 5 6.4l2.8-2.8"/></svg>
       <select id="langSelect" class="lang-select" aria-label="Language">
         <option value="en">English</option>
         <option value="zh">简体中文</option>
@@ -206,7 +210,7 @@ figcaption>small{font-size:10px;color:var(--muted)}
         <option value="fr">Français</option>
         <option value="es">Español</option>
       </select>
-    </label>
+    </div>
   </div>
 </header>
 <main>
@@ -9525,6 +9529,7 @@ return {serialize, deserialize};
       $('langSelect').value=lang;
       if(typeof $('langSelect').setAttribute==='function')$('langSelect').setAttribute('aria-label',d.langLabel);
     }
+    if($('langLabel'))$('langLabel').textContent=I.LANG_LABELS[lang]||lang;
     if($('langSwitch'))$('langSwitch').title=d.langLabel;
     const nodes=document.querySelectorAll?document.querySelectorAll('[data-i18n]'):[];
     for(const el of nodes){
