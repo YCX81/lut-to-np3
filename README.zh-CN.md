@@ -78,3 +78,11 @@
   - [`t3mujinpack`](https://github.com/t3mujinpack/t3mujinpack) — Copyright (c) João Almeida (**MIT**)，经典胶卷 HaldCLUT 来源。
   - [`Film-Luts`](https://github.com/YahiaAngelo/Film-Luts) — Copyright (c) Yahia Angelo (**MIT**)，开源胶片、印片与 X-Trans III 模拟 LUT 来源。
   - [`derby-film`](https://github.com/joinfiber/derby-film) — Copyright (c) 2026 Derby contributors (**MIT**)，光谱建模 Superia X-TRA 400 LUT 来源。
+
+## 开源协议
+
+本项目整体采用 **GNU Affero 通用公共许可证 v3.0（`AGPL-3.0-only`）**，详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+
+- 任何基于本项目的二次分发、衍生版本或修改后的在线部署（含网页服务、小程序等网络交互形式），必须保留指向 **`YCX81/lut-to-np3`** 的原始署名，并以 `AGPL-3.0-only` 公开全部对应源代码。
+- 你使用本工具导出的 `.NP3` / `.cube` 文件本身**不受** AGPL-3.0 传染限制。
+

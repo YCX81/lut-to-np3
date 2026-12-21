@@ -78,3 +78,11 @@ To respect vendor licensing terms, proprietary Fujifilm and Ricoh LUT files are 
   - [`t3mujinpack`](https://github.com/t3mujinpack/t3mujinpack) — Copyright (c) João Almeida (**MIT**) — Classic film stock HaldCLUTs.
   - [`Film-Luts`](https://github.com/YahiaAngelo/Film-Luts) — Copyright (c) Yahia Angelo (**MIT**) — Open-source film, print & X-Trans III LUTs.
   - [`derby-film`](https://github.com/joinfiber/derby-film) — Copyright (c) 2026 Derby contributors (**MIT**) — Spectral Superia X-TRA 400 LUT.
+
+## License
+
+This project is licensed under the **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** — see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+
+- Any redistribution, fork, or modified hosted deployment (including web apps and mini-programs) must preserve attribution to **`YCX81/lut-to-np3`** and release the full corresponding source code under `AGPL-3.0-only`.
+- `.NP3` and `.cube` files you export with this tool are **not** covered by AGPL-3.0.
+
