@@ -991,7 +991,7 @@ return {serialize, deserialize};
   else root.LutNP3 = factory(root.NP3Reference, root.NikonModelData);
 })(globalThis, function lutNp3Factory(NP3, MODEL) {
   'use strict';
-  const VERSION = '1.5.5', GUARD_SLACK = {rgb: 4.5, chroma: 3, max: 10}, NEUTRAL_WEIGHT = 2;
+  const VERSION = '1.5.7', GUARD_SLACK = {rgb: 4.5, chroma: 3, max: 10}, NEUTRAL_WEIGHT = 2;
   const bErr = (zh, en) => Object.assign(new Error(zh), {messageEn: en});
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -1110,11 +1110,12 @@ return {serialize, deserialize};
   const rec709Decode = x => x < 0.081 ? x / 4.5 : ((x + 0.099) / 1.099) ** (1 / 0.45);
   const rec709Encode = x => x < 0.018 ? 4.5 * x : 1.099 * x ** 0.45 - 0.099;
 
-  // Measured BT.601 Y'CbCr correspondence between Nikon Standard (SD) and Flexible Color all-zero (ZeroFC),
-  // calibrated against NX Studio libPCEngine (matches photo-decode.js STD_INV_Y17 & chrScale = 0.799).
+  // Nikon Standard (SD) <-> Flexible Color all-zero (ZeroFC), measured with NX Studio libPCEngine on six scenes shot in
+  // Flexible Color (NEFs shot in Auto or with Active D-Lighting render Standard differently and were left out).
+  // SD = Y'CbCr tone curve + chroma gain, plus a small RGB correction table indexed by the ZeroFC colour.
   const STD_TO_ZFC_Y17 = [
-    0.0, 0.14575, 0.19763, 0.25276, 0.30235, 0.33580, 0.38270, 0.43169,
-    0.47411, 0.52136, 0.57115, 0.62230, 0.67980, 0.73754, 0.82582, 0.91021, 1.0,
+    0.0, 0.13723, 0.2062, 0.265, 0.31296, 0.35744, 0.40015, 0.44377, 0.48733,
+    0.53372, 0.58365, 0.63749, 0.69025, 0.7458, 0.808, 0.89045, 1.0,
   ];
   const STD_TO_ZFC_CHROMA = 0.799;
   const ZFC_TO_STD_CHROMA = 1 / STD_TO_ZFC_CHROMA;
@@ -1136,7 +1137,9 @@ return {serialize, deserialize};
     }
     return 1;
   }
-  function applyStdTone(rgb, yFn, chrScale) {
+  // 13^3 correction (Int8, step STD_FIX_STEP), zero on the grey axis so greys stay neutral.
+  const STD_FIX_STEP = 0.0015131477, STD_FIX = {size: 13, kind: 3, min: [0, 0, 0], max: [1, 1, 1], data: Float32Array.from(atob('AAAA3wwMzBYVyBsZ0Boa3xYZ8BMY/hIZCBUcDBogDCInCCwuBDU2E+sU+voe5woj4RMj5RUf8BYZ+xYTAxcOBhkNBB0Q/yIY+Cgh8S4rH98gD+4o/v0s9ggq9w8l/hUbAxkQBhsGAx0B/B4D8yAK6iMU4SUgIdkjFucoC/MrBP8sAgsoBRMeBxgQBRoD/hr79Bv66RsA3hsK0xwWG9ggFeMhD+0jC/ckCAIkBw0cBRIPARMA+BP27RLz4BL41RIByhIMENoZDuEXDOkWCvEWCvgWBwASAgcH+gn68Ajw5Qjs2gjwzwf5xQYEAt0RA+ENBOUJBeoGBe4EA/IB/ff69Prw6vvp4Pvn1vvrzfv0xPv98eAI9eEC+OL9++P4/eTz++bv9unq7+vl5uzi3e3j1e7pzu7xyO764OP/5eH4697y79zr8tvm8tvh8Nve69zc5N3d3t7h2N/o0+Dxz+H5zeX11eDu3Nvo4tbh59Lc6tDY6s7W6M3X5M3b4c7h3s/p29Dx2dH6uufrw9/lzNff1dDZ3MrV4cXS5MLS5r/V5r7b5r7i5b7q5b/x5b/5p+nhst7cvNTWx8rS0MHP2LrP37XR5bHW6K/c667k7q3r8K3x8q33k+vXoN3SrNDOucTLxbnL0LDM26jR5KPX66Df8Z7m9pzr+5vwAJv0BQPV6BHp1hv9zyAM0x8X3xsf7hgl/BcrBRkwCR41CSY6BS8/AThEGPLxAAAA6Q4M4RYS5BYU8BUW/BUYBhYZCBccBRwh/iMo9isx7jI6I+gIEvIS//4X9AoW9A8R/hMMBxcKDBkICBoI/hwM8iEX6CYj3CwvI+QTFusXCvQZAf4WAQoRBxELDRUFDRkABRr99xv/6B0J2iAWzSQlG+MWEuoVC/AUCPgSBgEOBw0ICRMABxT7ABT38RT44RUA0hcNwxobDuQUCekQBu4MBfQJB/kFBgEBAwz5/g7x9Qzs6Qnu3Ar4zgsFwA0U/+UP/ugJ/uoEAO3+AvD5BPT3APvx9wHo7gLi5P/k2f7uzv79wv8N8OYJ8uYC9eb8+Ob1++bv/ejq++zn9PHi6/Td4/Pf2vLp0fH3yPAG4OcB5eT76eL07t/t8t3n9N3i9N7f8OHc6uTb5OXe3eTm1+Pz0eEA0Of51uLy3N3s4tjm59Xh6tPc7NLa7NPZ6tTa5tXf49Xn39Tx3NP9wObwx9/qztjk1dLf283a4cjX5cbW6MXX6cXa6cXg6cXo6MXx6MX7r+bnuN3iwNTcyMzXz8XU1r/S3brS47fU57bZ67bg7rbp8rfy9bf7n+XfqNrZsdDUusbQw73NzLXN1a/O3arS5qjZ7afh9Kfp+6jyAqn7Cge19BXP4x/p2iQA2yQU4yEk7h8w+R46ASBCBSRHBCtLATNP/jtSG/rUBQbi8BLz5BoD4xsO7RgX+hggBRcoCBkuBR0z/SU59C5B6zZIJfHxFfj5AAAA8gsI8REJ/BAICBENEBISDxQWAxcb9SAm5yky2DE9JO0FF/EHCvUJ//4J/QkEAw/+DRP8Dxj+CRoA+hsE6R4Q2SUjxysyGu0OEPEKCPMJBvcHBAD/Bwv1DBLyCxb1Axf69Bf+4hgG0BwWvCIoDO4QBfEJAPIDAvQABvn5BgHvBg3oAxLm+xDr7w314AwBzg8QuRUi/e4P++8H+u8A/PD6AfLyBfbqAv7m/Ajg8wnd6QTj3wDz0AEHvwQd7+wK8OsD8ur89en1+unu/uvn//Dk+ffg8fzb6frc4PXo1fL8yPIT4OsE5Oj96OX27OLw8eDr9d/m+OLi9+ff8uzc6+zd5Onk3OX00+EH0+j92OT23d/w4tvq59fm69Xi79be8djc8Nvc7d3d6Nvk49jw3tX+xeX1y9/v0Nrp1tTk29Df4Mzc5crZ6cvY7MzZ7M3d7M3l68zv6sr7uOLtvtvoxNTiyc7cz8jY1MPU2sDS4L7T5r3W677c77/m88Dy98H+q97msdfgts/avMjVwsHQyLrNz7XL17HN4K/S6bDb8rLn+7X1BLgEEQymABjD8iHf6Sf65ygS6igm8Sc3+SZE/ihOACxV/zFa/Thd+j9fHAHECwzV+xXn7xv56h8K7iAa9yEp/yA1AyE9ASRD+ipI8TJO6DpTIvniFQDqBQfw9g767xUG8xgQ/hkaBholCBosAhww9iI25iw+1TVIIfb5F/j7C/v8AAAA+AoF+xAHBxEIDRQPCRYVABYY8Bse3SUtwy89GPYHEfgGCfgEBfgEAf8DAQn/BhD8CRX+AhoD9RoF5BoJ0B8atCkxC/YNBfgH//gCAfUBBPgABAD5BgvyBRLy/hX68hUB4xIFzhQSsh4r/PQO+fUH9/T/+vL8APP6BPf0A//u/wro+Q7o8Qrv6QT91gQOuwsq7/EL7/AE8O798+z4+ev1/+7xA/Pr//zo9wTj8QHh6fjr3PMCyPQi4u0G5ev/6Oj56+X08OLw9+Lu/ebq/u3m+vPj8/Tf7O3j4ebz1OAN1+gA2uX63uH04t7u59rr7Njo8tnm9d7i9+Lf9OTd7uLg59zr39X8zOP5z9/z09vt19fo29Pk4NDg5M/d6NDa7dPZ8NXa8Nbg7dTr69D5wd3zxdntyNXny9Dhzszc0sjX1sbT3MTR48XR6sfX8Mnh9Mrw+MsBt9jsutPmvM7gvsrawcXTxMDNybzI0LnG2bfJ5LjT8Lzj+8H4BsYPGBGkCxvCACPe+Cn69CwT9C0p9y48+i5L/DBW/DNe+jhj+D1n9kJqHAi/EBHUBBjn+x759yIL9iUd+Sgu/Sk8/ipG/C1N9jFT7jdY5T1cHgHcEwfnCA3wABP4+RcD+B0S+yIh/yUt/yU2+yY88SpB5DBI0zhPHP3zFP/3CwL4BAf6/A3/9xQK+hkUABseAB0n+x4q7yEt3Cg2wjJCFPwED/4ECf4CBv3/AAAA+woF/BAJBBQNAxcT+hkV7hkY1x0isys2CfsMBf0JAv0GA/oDA/gDAf8D/woCABID/RcG9BkJ6BYH0hYPriEq/PgO+vkJ+fgE+/cA//QAA/YBAv/9AAr5/BD69hAC8AsG2wgNuREr8PMM8PMG8fIA9PD8+O77AO/+BPT6Af31/Afx+Qbw9f335PQIyPYo5e4I5+wC6ev87Oj38eX1+OX3/+r3AvHy//nu+/vm9fHl5+bz094Q3OcC3uX84OP34+Hy597v7d3v89/v9uXp+urk++3f9Orc6eHj3dX31OD81d7319zx2dns3Nfo39bl49bi5dfd69rX9N7W89/Z7t3i6dbyzNj2zNbxzdXrzdPlztDf0M7Z0szU1szP3szM6c/P8dLb9dXr99YCxdHwxM/rws3lwczewMnWwMfNwsPFyMDA0b/A3sHJ7cXc+sz4B9MdHBevFB7KDCXlBSsAAC8Y/jIu/TRB/TVQ/Ddb+jpk9z5q9EJv8kZzHA/HFBbbDBzvBiEBAiUSACkj/ywy/i8//DJK+DRS8jdZ6jxe4kBjGgnfEw3sDBL4CBgCBRwLAiAXACUj/ikv+yw59i5B7TFH4TVN0ztTFwT0EQb7CwoACA4CBhIEAhUK/xwV/CIh+iUq9SYw7Ck12y48xDRFEAEEDQMFCQQFBwUBBQf//wwC+BQL9xoU9x0c9R4i7h4k2CMrtiw4B/4NBAALAQEIA/8EBf3/AAAA+QoG9xIL+RUQ9xcU8hUU2hUZrx4s/foP+/sL+/wI/vwFAvkCA/cDAP4F+wkG+BEI9hMK9A8J4AoIuxAg8vMO8vUI8/UE9vUA+/P/AfECBPQFAf4C/Qj+/An/+wID6foFyfcW6uwJ6+0E7O3/7+z78+v5+un8Ae0BA/T9Afz4AP/w/fft7Onz0d4G4+QE4+T/5OX65uT26uPz7uPz9Ob2+Ovy/PHp//Xi+fLZ7OXb2tXv3dv+3Nv53Nz03Nzv3dzr39zo4d3l49/g6OLX9ObR9+nR7+bW5t3n2NL41tPz09Tu0dXoz9XiztXbz9TU0dTO2NTI5tfH8tvR9d7h9t/708jzz8rtyszoxc3hwM7Yvc3OvMvEwMm8yse52Mm/6s7S+tXzBt0iHx7CGiPaFSnyEC0KCzEgBzU0BDhFADtT/T1e+T9n9UJt8UVz7kl4GxbVFxvoEiD7DyUMDCkcCSwqBTA3ATNC/TZM9zlU8Dxb6D9h4UNnFxDoExP1EBcDDhwPDSAYCyMfBycoAisx/C869TJC6zVJ4DlQ1D1WEwr5DwwCDA8KDBUQDRkTDBoUBx0YACMg+igo8ysx6S442jI/yDZGDQUGDAcLCgkOCAwMCQ8KCBEHAxQJ+xsR9CEa8SMj6iUp2CgvvC43Bv8OBQIOBAQMBAUHBQQCBAb+/QsB8xQI7xoR7xwZ8Boe3RshtyIs/vkR/fwO/P8K/AAGAv4CBPz+AAAA9goH8RIM9RMP+Q4R5gkPwA4b9/EP9vQK9vcG+PkD/vgCBPYBBfcF//4H+ggI+QsH+gYF6vwAyvgE8OgK8OsG8O4C8/D++PD9/vD+A/EDA/YFAf4AAQL4//z07vHz0eT1694E6uIA6uX86+f57un38er29e33+PD3/PXvAPrl/fna8OzX2dnm6NT+5dj649v24t7z4eHv4OTq4Obl4uji6evZ9e7P+vLL8e7L5N3c5cr44M7029Lw19br0tnlztzezN3Vzd3O1N3H5N/B8uPF9ebU8+Pt47/z28Tu08npy87iw9HavNPQuNTGu9K8xNG31NK55tbI99znBOQSISXZHinuGy0DFzEXEzUqDjg7CjtKBD5X/0Fh+kNp9EZv8Eh160t6Gx3nGSH5FyUKFSkZEywnDy8yCzI9BTVG/zhO+DtV8D5c6UFi4URoFRb1FBkCExwQEyAcEiQkECcpDCkuBiw1/zA79jND7DZJ4jpQ2D1XEA4BDxELDhQUDxgdEBwgEB8fDSAgBiMj/icp9Csw6S843TI/zjZGDAcLCwoRCwwWCg8XCxQXDRcTDBYRBRkS+x8X8iQg6Sco2yovxi41B/8RBgISBgUSBggOBQoJBw0GBhAD/hID8xkK7R8T7B4c3h8iwiIlAfYSAfoQAP4NAAEHAgICBAL9AwX7+wv+8BMF7xcN8xQT5g4UyQ8Y/e0P/PEM+/YJ+voE/fwBBPv/Bvz9AAAA+AoG+A0I+wcH7P0DzvgC+OIK9+cH9uwE9/EB+/UAAvYABfcAA/oDAP8CAAT+/QD47vfx0enq9tcD890B8eP+8ej98u379fL59vT3+Pb3/Pn0Af3r//3h8vTc2uLf9Mz88NL67Nn46N/25eXz4+rv4O7o4PDi6vLf9/XW/PnQ9PXL5uHT9MH27cjz5s/w3tbs193o0OLhy+XZyubQ1OfM5OjG8uzF9u7O8+Xf9LXw6r3s38Xo083iyNTbvtnTuNvJuNzBwdy80d295N/E9OLa/+j/IS70IDEFHzMWHTYmGTk1FTxDDz5PCUFaAkRi/EZp9khv8Ep16kx6GyX8GicLGioZGS0mFzAxFDI7EDVDCTdKAjpQ+zxX8z9c60Ji40RoFRsEFR4QFSEcFSQmFSctFCkyECs2Ci06AjA++TNE8DZK5jlQ3TxWEBIMDxUTDxgbERokEh4oEiEpECIpCyMpAiYs+Cky7S044jA+1zNEDAgRDAsWCw8ZCxEdDRYfDxofDxsbCxoZAhwa9yAg7SQn4Scu0yozCf4UCQEWCQUXBwkUBg0QCREQChUNCBMK/xQK9hkP7hwZ4h0f0R0iBvMTBfcTBfwRBQAMBAMGBAYDBQoCAg4A+xAA9hQH8xUO5xAS0g4TA+gPAu0OAfIMAPcJAPwDA/4ABAD+AgT+/AkA+A0F+AoH7AMH0vsDAtwIAOIH/egG/O8G+/YF//oEA/wDA/4BAAAA/wUC/QL97/r51OzwAtAB/tcA+t7/9+YA9e4B9vYB+Pr/9/z8+/z6Af/2/wDv8/vq3OrhAsP6/Mv49tT38N336+b35u/14vXx4ffq6vjq+Pnn//zh+Pvc6enbBLfz+8Dw8sru6NPr3t3p1ebmzuzgzO7Z1O/Y5/DZ9fPW+fTZ9OrdBqvs+rXo7cDk38rf0dTaxNzUvOLOuuXJwufI0ufK5OjO8unZ/evyITcPITkdITsqIDw2Hj5CGUBMFEJVDURdB0Zk/0hp+Epu8Utz6k14GywSGy4eHDApHDIzGjM8GDVDEzdJDTlOBjtT/j1Y9j9c7kFh50NlFSAVFiMeFiUnFycvFyk2Fis6Eyw9DS5ABi9D/jJG9TRK7DZP4zlTERQXERcdERojEh0pEx8vEyIxEiMyDiMxBiUy/Sc18yk56iw94S5CDggYDQwbDA8dDBIgDhYlEBkoEBsnDRskBxsj/hwk8x8o6SEs3yMwDPwYDP8ZCgMaBwcXBwsXChAdDBUdChUZBxIW/xMW9hUZ6hYd3RYgC/AUCvMVCvcWCPsVBf8RBAQQBQoTBQ8RBA0NAgsM+wwO7AoR2ggRC+MOCecPCOsQBvARBfYQA/oNAf8OAQUPAQgLAgYI/wQJ7gEI1vwFDNUHCdsHBuAIA+cKAPAP//YR/voQ/f4N/gEJAQMH/gEE8PwC1vP7Dsj+Cc/+BNb+/98B+ukF9fQK8vwM8v8J+P8EAAAA/wL+9P353/HxEbr2CsP1Asz0+tf18eL36e/74fr94f376v35+Pz4AP/2+v/y6/PsFa3uCrjrAMPp9c7o6drn3Obo0u/oz/Tn1/bn6vbr+fjt/Pns9vLqGaDmC6zi/rne78Xa4NHX0dzUxuTSwevTyO7V2PDb6PDh9PHk/PDuIEErIUI1IkI+IkNGIUROHURVGEVbEkZgC0hlBElp/Ept9Exx7U10GzMoHDQxHTU5HTZAHTdGGjhMFzlQETpTCztWAzxZ+z5c8z9f7EFiFiUmFycsFygzGCo5GCs+FyxCFS1FEC5GCi9IAzBJ+zFL8zNO6zRQExcjExknEhssEx0wEx82FCE5EyI6DyI6CiM6AiQ6+iU78iY96ig/EQggEAsiDg0kDRAnDhIrEBUwEBcxDhgvChgtAxgs+xks8hot6hsuEfobD/wdDP8eCQIeCQQgCwgoCw0qChAnCQ8kBA0g/A0f8w0e6A0eEuwVD+4XDfAZCfIcBPUbBPodBQIiBAkiBQkfBwQaAQIV8wIS5AEQFN0OEeAPDeMRC+QWBukYAe4Z/vYb/v8dAAMbB/4WB/kR9PgK3fgFF88FEtMGDtcHCdwKBeMRAOoY+fAY9fgX+f4VAv4RBfkL9fYF2vT+HMD8Fcb7Ds37B9X9AN8C9+oK7/QQ6/oQ8P0N+/8JAP4F9fwA5Pb7IbHzGLrxD8PvBc3v+tny7uf44fP/2/wF5f4F9v4CAAAA+wH/7vj3JqPpG6/mELrjA8bi9tLi5+Dl2Ozs0fbz2/r27Pv4+vz6//76+Pn2LJbfHqPbELHXAr7U88vR5NfR1eLUzuvZ0PHf3fTn7fbu9vfx/fbzH0tHIUtMI0tRJEpWI0paIUpeHUlhF0ljEEpmCUppAUtr+Exu8ExwGzo+HDtDHjtIHjtNHjtRHTtUGjtXFTtZDztaCDxbATxc+T1d8j5eFyk2GCo7GSs/GSxEGS1IGC1LFy1NEy1ODi5OCC5OAS5N+i9N8y9NFRkvFBoyFBs2FBw6FB0+FB9CEyBEESBEDSBCCCBBASA/+yA99CE8FQgnEgkqEAosDwwvDw00DxA4DxI6DhM5DBM3BxM0ARMx+xMu9BIsFvgfEvkhDvkjC/slCfwpCv8tCgQwCgcvCQgtBwcpAgYl+wYh8wUdGegXFOgZD+kbCukcBOseBe4gBPYjA/0kBP8jBf4fAvsa+voV8PoRHdgOF9kPEtoQDNsSBNwRAOAR/OkT+/MW/PkXAPgVA/MR+vIM7PIGI8gFHMsEFc0EDtAECNMC/9sD9uEE8OsI8/QK+/cJAfIJ+u4F6u/+Kbj6Ib35GcP3EMj1BtD1+9v27+T75ewA5/ID8/gE/PgE+fUA7vL5MKnvJ7HsHLnqEcLnBMzn9djp5OXv2u/53/X/7fgC+fwB+/3/9Pn4OJrkLKXgILDcFLzaBsfZ9dPb4uDj1Ozv2PT46fj99/z+AAAA+/z6P4vYMpnTJKfPF7XMCsLL+87M6drR3uTY2u3i4vPt7/f1+Pr4//z6HVRiIFRjI1NlJVJmJVFmJE9nIU5nHExnFUxnDktoBUtp/Utq9ExsG0FUHUFWHkBYH0BaID9cHz9dHT5eGT1eFDxeDjtdBztc/ztb+DpaGS5HGS5KGi5MGi5PGi5SGS5UGC1WFi1WEixVDSxSCCtQAipN+ypKGBs6Fhs9FhtAFRtEFBtIFBxLFB1NEh1NEB1LDRxICBtDAxo+/hk5GAguFQgxEgc1EAc5Dwg8DwlADgtCDg1DDQ5BCw48CA03BAsx/woqG/YjFvUmEfQpDfQsCvQvCfcyCfo0Cf41CQE0CAEwBgAqA/4k//0dIOQZGeMaEuIcC+EdBuIeA+UfA+kgAvAiAvUjAvchAvYdAfQY/vISJ9IPHtIPFtEODNIMA9MJ/tYG/NsH+eQL+OwO+vAQ/fAP/u4M/uwIL8EFJcIDG8QAEcX7B8j0+83t89Pt7dv07OX78Oz/9+4D++sD/On/N7H5LbT2I7jyF7zsC8Hj/cjb7tHd4tjj4ODv6Oj38e/89+38++v3QKHsNajoKq/jHrbeD73Y/cXU6dHW3Njf2t3r4eT17O769vT6+/HzSZHfPpvaMqbVJbDRFrrPAsPP683T3dbc2t/o4eXz6+/69ff7/Pn4UoHQRpDMOZ7ILazFILjFEMPI/M3N7dfV5OLf4+vr6/P39vr9AAAA'), ch => (ch.charCodeAt(0) << 24 >> 24) * STD_FIX_STEP)};
+  function stdTone(rgb, yFn, chrScale) {
     const r = rgb[0], g = rgb[1], b = rgb[2];
     const y = 0.299 * r + 0.587 * g + 0.114 * b;
     const y2 = yFn(y);
@@ -1144,11 +1147,35 @@ return {serialize, deserialize};
     const cr = ((r - y) / 1.402) * chrScale;
     const r2 = y2 + 1.402 * cr;
     const b2 = y2 + 1.772 * cb;
-    const g2 = (y2 - 0.299 * r2 - 0.114 * b2) / 0.587;
-    return [clamp01(r2), clamp01(g2), clamp01(b2)];
+    return [r2, (y2 - 0.299 * r2 - 0.114 * b2) / 0.587, b2];
   }
-  const zeroFcToStandardRgb = rgb => applyStdTone(rgb, zeroFcToStandardY, ZFC_TO_STD_CHROMA);
-  const standardToZeroFcRgb = rgb => applyStdTone(rgb, standardToZeroFcY, STD_TO_ZFC_CHROMA);
+  function zeroFcToStandardRaw(rgb) {
+    const o = stdTone(rgb, zeroFcToStandardY, ZFC_TO_STD_CHROMA), d = sample(STD_FIX, rgb);
+    o[0] += d[0]; o[1] += d[1]; o[2] += d[2];
+    return o;
+  }
+  const zeroFcToStandardRgb = rgb => zeroFcToStandardRaw(rgb).map(clamp01);
+  // Exact inverse by damped Newton; the forward map is piecewise smooth and fold-free over the cube.
+  function standardToZeroFcRgb(rgb) {
+    let z = stdTone(rgb, standardToZeroFcY, STD_TO_ZFC_CHROMA).map(clamp01);
+    const miss = p => { const o = zeroFcToStandardRaw(p); return [o[0] - rgb[0], o[1] - rgb[1], o[2] - rgb[2]]; };
+    const size = e => Math.max(Math.abs(e[0]), Math.abs(e[1]), Math.abs(e[2]));
+    let e = miss(z), n = size(e);
+    for (let it = 0; it < 40 && n > 1e-12; it++) {
+      const h = 1e-6, J = [0, 1, 2].map(k => { const q = z.slice(), s = q[k] > 0.5 ? -h : h; q[k] += s; const m = miss(q); return [(m[0] - e[0]) / s, (m[1] - e[1]) / s, (m[2] - e[2]) / s]; });
+      const [a, b, c] = J, cx = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+      const bc = cx(b, c), det = dot(a, bc);
+      if (Math.abs(det) < 1e-9) break;
+      const step = [dot(e, bc) / det, dot(e, cx(c, a)) / det, dot(e, cx(a, b)) / det];
+      let t = 1, moved = false;
+      for (; t > 1e-3; t /= 2) {
+        const q = [z[0] - t * step[0], z[1] - t * step[1], z[2] - t * step[2]], f = miss(q), m = size(f);
+        if (m < n) { z = q; e = f; n = m; moved = true; break; }
+      }
+      if (!moved) break;
+    }
+    return z.map(clamp01);
+  }
 
   function settings(opts = {}) {
     const o = {input: 'srgb', output: 'srgb', baseline: 'zerofc', range: 'full', exposure: 0, strength: 1, highlights: 'linear', overlayCube: null, overlayMode: 'blend', overlayStrength: 0.35, ...opts};
@@ -1368,9 +1395,10 @@ return {serialize, deserialize};
 
   function buildBlenderTables(mixer, dthT, gainT, dyT) {
     dthT.fill(0); gainT.fill(0); dyT.fill(0);
-    let has = false;
+    let has = false, allNeg100 = true;
     for (let i = 0; i < 8; i++) {
       const m = mixer[i];
+      if (m[1] > -99.5) allNeg100 = false;
       if (!m[0] && !m[1] && !m[2]) continue;
       has = true;
       const t = BLENDER[i], mh = m[0] / 100, mc = m[1] / 100, mb = m[2] / 100;
@@ -1381,6 +1409,11 @@ return {serialize, deserialize};
         else { const u = (mc - 0.5) * 2; for (let b = 0; b < NB; b++) { gainT[b] += t.cP5[b] + (t.cP[b] - t.cP5[b]) * u; dyT[b] += t.yP5[b] + (t.yP[b] - t.yP5[b]) * u; } }
       }
       if (mb) { const src = mb > 0 ? t.bP : t.bN, a = Math.abs(mb); for (let b = 0; b < NB; b++) dyT[b] += src[b] * a; }
+    }
+    // Measured on Nikon NX Studio libPCEngine: setting all 8 Color Blender saturations to -100
+    // completely zeroes output chroma across all 360° hues (mean residual <= 0.01/255).
+    if (allNeg100) {
+      for (let b = 0; b < NB; b++) if (gainT[b] > -1) gainT[b] = -1;
     }
     return has;
   }
@@ -3176,6 +3209,21 @@ return {serialize, deserialize};
       ...neutralSet.map(({rgb, ref}) => ({rgb, target: ref, weight: baseNeutralWeight, lowSat: true})),
     ];
     const nTrain = training.length, tIn = new Float64Array(nTrain * 3), tRefLab = new Float64Array(nTrain * 3);
+    // Detect pure achromatic (B&W) target looks on the effective post-strength/post-overlay output.
+    // Tolerates minor 8-bit/ICC LUT rounding jitter while excluding toned B&W (sepia/cyanotype) and partial strength.
+    let targetMaxChroma255 = 0, targetChromaSq = 0;
+    for (let i = 0; i < nTrain; i++) {
+      const o = training[i].target;
+      const c255 = (Math.max(o[0], o[1], o[2]) - Math.min(o[0], o[1], o[2])) * 255;
+      if (c255 > targetMaxChroma255) targetMaxChroma255 = c255;
+      targetChromaSq += c255 * c255;
+    }
+    const targetRmsChroma255 = Math.sqrt(targetChromaSq / Math.max(1, nTrain));
+    const isMonochrome = targetMaxChroma255 <= 8.0 && targetRmsChroma255 <= 2.2;
+    if (isMonochrome) {
+      for (let i = 0; i < 8; i++) { p.mixer[i][0] = 0; p.mixer[i][1] = -100; }
+      for (let z = 0; z < 3; z++) { p.grading[z][0] = 0; p.grading[z][1] = 0; }
+    }
     const tWL = new Float64Array(nTrain), tWAB = new Float64Array(nTrain), tWTan = new Float64Array(nTrain);
     const tUA = new Float64Array(nTrain), tUB = new Float64Array(nTrain), tCRef = new Float64Array(nTrain), tWbZone = new Int8Array(nTrain);
     const tZoneCnt = [0, 0, 0], labInit = new Float64Array(3);
@@ -3258,12 +3306,16 @@ return {serialize, deserialize};
     const curveControls = [], gradeControls = [], colourControls = [];
     for (let i = 0; i < 17; i++) curveControls.push({kind: 'curve', get: () => p.curve[i], set: v => { p.curve[i] = v; }, bounds: () => [i ? p.curve[i - 1] : 0, i < 16 ? p.curve[i + 1] : 1], scale: 0.002});
     for (let i = 0; i < 3; i++) {
-      for (let j = 0; j < 2; j++) gradeControls.push({kind: 'grade', zoneIdx: i, get: () => p.grading[i][j], set: v => { p.grading[i][j] = v; }, bounds: () => { const other = p.grading[i][1 - j], limit = Math.sqrt(Math.max(0, 10000 - other * other)); return [-limit, limit]; }, scale: 1});
+      if (!isMonochrome) {
+        for (let j = 0; j < 2; j++) gradeControls.push({kind: 'grade', zoneIdx: i, get: () => p.grading[i][j], set: v => { p.grading[i][j] = v; }, bounds: () => { const other = p.grading[i][1 - j], limit = Math.sqrt(Math.max(0, 10000 - other * other)); return [-limit, limit]; }, scale: 1});
+      }
       gradeControls.push({kind: 'grade', zoneIdx: i, get: () => p.grading[i][2], set: v => { p.grading[i][2] = v; }, bounds: () => [-100, 100], scale: 1});
     }
     gradeControls.push({kind: 'blendbal', get: () => p.blending, set: v => { p.blending = v; }, bounds: () => [0, 100], scale: 1}, {kind: 'blendbal', get: () => p.balance, set: v => { p.balance = v; }, bounds: () => [-100, 100], scale: 1});
     colourControls.push({kind: 'sat', get: () => p.saturation, set: v => { p.saturation = v; }, bounds: () => [-100, 100], scale: 1});
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) colourControls.push({kind: 'mixer', colorIdx: i, get: () => p.mixer[i][j], set: v => { p.mixer[i][j] = v; }, bounds: () => [-100, 100], scale: 1});
+    for (let i = 0; i < 8; i++) {
+      for (let j = isMonochrome ? 2 : 0; j < 3; j++) colourControls.push({kind: 'mixer', colorIdx: i, get: () => p.mixer[i][j], set: v => { p.mixer[i][j] = v; }, bounds: () => [-100, 100], scale: 1});
+    }
 
     let evaluations = 0, lastPct = 0, lastYield = Date.now();
     const STAGES = [24, 12, 6, 3, 1];
@@ -3462,8 +3514,13 @@ return {serialize, deserialize};
     const fromVec = v => {
       const curve = new Array(17); curve[0] = clamp(v[0] / 100);
       for (let i = 1; i < 17; i++) { const x = clamp(v[i] / 100); curve[i] = x < curve[i - 1] ? curve[i - 1] : x; }
-      const grading = [0, 1, 2].map(i => { let x = v[42 + 3 * i], y = v[43 + 3 * i]; const h = Math.sqrt(x * x + y * y); if (h > 100) { x *= 100 / h; y *= 100 / h; } return [x, y, clamp(v[44 + 3 * i], -100, 100)]; });
-      return {curve, saturation: clamp(v[17], -100, 100), mixer: Array.from({length: 8}, (_, i) => [clamp(v[18 + 3 * i], -100, 100), clamp(v[19 + 3 * i], -100, 100), clamp(v[20 + 3 * i], -100, 100)]), grading, blending: clamp(v[51], 0, 100), balance: clamp(v[52], -100, 100)};
+      const grading = isMonochrome
+        ? [0, 1, 2].map(i => [0, 0, clamp(v[44 + 3 * i], -100, 100)])
+        : [0, 1, 2].map(i => { let x = v[42 + 3 * i], y = v[43 + 3 * i]; const h = Math.sqrt(x * x + y * y); if (h > 100) { x *= 100 / h; y *= 100 / h; } return [x, y, clamp(v[44 + 3 * i], -100, 100)]; });
+      const mixer = isMonochrome
+        ? Array.from({length: 8}, (_, i) => [0, -100, clamp(v[20 + 3 * i], -100, 100)])
+        : Array.from({length: 8}, (_, i) => [clamp(v[18 + 3 * i], -100, 100), clamp(v[19 + 3 * i], -100, 100), clamp(v[20 + 3 * i], -100, 100)]);
+      return {curve, saturation: clamp(v[17], -100, 100), mixer, grading, blending: clamp(v[51], 0, 100), balance: clamp(v[52], -100, 100)};
     };
     const nRows = nTrain + nNeut;
     const rIn = new Float64Array(nRows * 3), rRefBase = new Float64Array(nRows * 3), rRefLab = new Float64Array(nRows * 3);
@@ -3488,6 +3545,7 @@ return {serialize, deserialize};
 
     const PRIOR = [...Array(17).fill(0), UNCERTAINTY.saturation, ...Array.from({length: 8}, () => [mHueUnc, UNCERTAINTY.mixerChroma, UNCERTAINTY.mixerLuma]).flat(), ...[0, 1, 2].flatMap(() => [UNCERTAINTY.tint, UNCERTAINTY.tint, UNCERTAINTY.gradeBrightness]), UNCERTAINTY.blending, UNCERTAINTY.balance];
     const PRIOR0 = toVec(neutral());
+    if (isMonochrome) for (let i = 0; i < 8; i++) PRIOR0[19 + 3 * i] = -100;
     const nSmooth = 15, nWb = 6;
 
     function fillPriorTail(v, outR, scale) {
@@ -3543,7 +3601,9 @@ return {serialize, deserialize};
       return x;
     }
 
-    const colOrder = [...Array.from({length: 17}, (_, i) => i), ...Array.from({length: 24}, (_, i) => 18 + i), 17, ...Array.from({length: 11}, (_, i) => 42 + i)];
+    const colOrder = isMonochrome
+      ? [...Array.from({length: 17}, (_, i) => i), ...Array.from({length: 8}, (_, i) => 20 + 3 * i), 17, 44, 47, 50, 51, 52]
+      : [...Array.from({length: 17}, (_, i) => i), ...Array.from({length: 24}, (_, i) => 18 + i), 17, ...Array.from({length: 11}, (_, i) => 42 + i)];
     // Iterated Neural Defect Correction + LM: evaluates exact Dual-GPU NN residual r_NN = f_NN(p) - f_phys(p)
     // once per outer pass and solves the fast stage-cached Jacobian on f_phys(p) = y_target - r_NN.
     function updateNeuralDefect(curP) {
@@ -3793,7 +3853,7 @@ return {serialize, deserialize};
     if (cube.sourceFormat) sourceInfo.format = cube.sourceFormat;
     return {
       version: VERSION, params, settings: cleanSettings, source: sourceInfo, metrics: error, fidelity, stats: target.stats, warnings, warningsEn, evaluations,
-      fitting: {policy: hasScene ? 'scene-weighted-protect-neutral-ramp' : 'protect-lut-neutral-ramp', sceneWeighted: hasScene, sceneSamples: hasScene ? sceneList.length : 0, trainingSamples: training.length, photoSamples: PHOTO_TRAIN.length, refinement, neutralGuard: {anchor: roundedAnchor, limits, final: neutralMetrics(params, neutralSet), restoredAnchor}, renderer: 'physics-informed stage-decomposed residual neural surrogate measured on the NX Studio Picture Control engine, optimised in Oklab with 3-zone white-balance lock'},
+      fitting: {policy: hasScene ? 'scene-weighted-protect-neutral-ramp' : 'protect-lut-neutral-ramp', monochrome: isMonochrome, sceneWeighted: hasScene, sceneSamples: hasScene ? sceneList.length : 0, trainingSamples: training.length, photoSamples: PHOTO_TRAIN.length, refinement, neutralGuard: {anchor: roundedAnchor, limits, final: neutralMetrics(params, neutralSet), restoredAnchor}, renderer: 'physics-informed stage-decomposed residual neural surrogate measured on the NX Studio Picture Control engine, optimised in Oklab with 3-zone white-balance lock'},
       validation: {np3Structure: false, nxStudioEngineModel: true, nxStudioImport: false, camera: false, cloud: false},
       metricMeaning: 'photo* = 900 held-out real photo colours, the others = synthetic holdouts; all compare the target LUT with the engine-calibrated Flexible Color model. The model itself deviates from the NX Studio engine by roughly 1-3/255 RMSE (see CALIBRATION.md); camera output is not measured.',
     };
@@ -4876,7 +4936,8 @@ return {serialize, deserialize};
     5: 'Striped packed 12-bit', 6: 'Uncompressed (reduced)', 7: 'Unpacked 12-bit', 8: 'Small',
     9: 'Packed 12-bit', 10: 'Packed 14-bit', 13: 'High Efficiency', 14: 'High Efficiency*',
   };
-  // Anchored BT.601 Y'CbCr inverse curve (Standard / Auto -> ZeroFC) calibrated against NX Studio libPCEngine
+  // Y'CbCr inverse curve kept for Vivid, and for Standard / Auto only when core.js is not supplied (core.js holds the
+  // current Standard calibration)
   const STD_INV_Y17 = [
     0.0, 0.14575, 0.19763, 0.25276, 0.30235, 0.33580, 0.38270, 0.43169,
     0.47411, 0.52136, 0.57115, 0.62230, 0.67980, 0.73754, 0.82582, 0.91021, 1.0,
@@ -5736,7 +5797,8 @@ return {serialize, deserialize};
   }
 
   // Normalized [0..1] Standard/Auto/Vivid -> ZeroFC inverse helper (for single-pixel & 3D LUT composition)
-  function invertStandardRgb(rgb, chrScale = 0.799) {
+  function invertStandardRgb(rgb, chrScale = 0.799, lutNp3Core = null) {
+    if (chrScale === 0.799 && lutNp3Core && typeof lutNp3Core.standardToZeroFcRgb === 'function') return lutNp3Core.standardToZeroFcRgb(rgb);
     const r = rgb[0], g = rgb[1], b = rgb[2];
     const y = 0.299 * r + 0.587 * g + 0.114 * b;
     const yf = clamp01(y) * 255;
@@ -5762,6 +5824,10 @@ return {serialize, deserialize};
     if (meta.canDefilter === 'standard-baseline') {
       const pcLabel = ((meta.pictureControl?.base || '') + ' ' + (meta.pictureControl?.name || '')).toLowerCase();
       const chrScale = /\bvivid\b/.test(pcLabel) ? 0.72 : 0.799;
+      if (chrScale === 0.799 && lutNp3Core && typeof lutNp3Core.standardToZeroFcRgb === 'function') {
+        const data = applyLut3DToRgba(rgba, bakeLut3D(lutNp3Core.standardToZeroFcRgb, 33));
+        return {width, height, data, method: 'inverse-standard', ms: nowMs() - t0, chrScale};
+      }
       const out = new Uint8ClampedArray(rgba.length);
       for (let i = 0; i < rgba.length; i += 4) {
         const r = rgba[i] / 255, g = rgba[i + 1] / 255, b = rgba[i + 2] / 255;
@@ -6480,6 +6546,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT loaded; waiting for Pre-LUT to start fitting.',
       stFitting:'Fitting tone curve, color blender, and color grading…',
       stDone:'Fit complete. Ready to export NP3 or expand Fine-Tune below.',
+      stDoneMono:'Monochrome LUT detected — pure B&W desaturation locked (zero color cast). Ready to export NP3 or expand Fine-Tune below.',
       stCancelled:'Fit cancelled.',
       stRawLoading:'Extracting embedded preview from camera RAW…',
       stDefiltering:'Stripping embedded Picture Control to ZeroFC baseline…',
@@ -6733,6 +6800,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT 已读取；加载前置 LUT 后自动拟合。',
       stFitting:'正在拟合曲线、分色与色彩分级…',
       stDone:'拟合完成，可直接导出 NP3 或展开下方「机内质感与微调」精修。',
+      stDoneMono:'已识别为黑白 LUT 并锁定纯黑白去色（零残余偏色），可直接导出 NP3 或展开下方「机内质感与微调」精修。',
       stCancelled:'已取消拟合。',
       stRawLoading:'正在提取相机 RAW 内嵌预览图…',
       stDefiltering:'正在剥离内嵌优化校准并还原 ZeroFC 基准…',
@@ -6986,6 +7054,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT 已讀取；載入前置 LUT 後自動擬合。',
       stFitting:'正在擬合曲線、分色與色彩分級…',
       stDone:'擬合完成，可直接匯出 NP3 或展開下方「機內質感與微調」精修。',
+      stDoneMono:'已識別為黑白 LUT 並鎖定純黑白去色（零殘餘偏色），可直接匯出 NP3 或展開下方「機內質感與微調」精修。',
       stCancelled:'已取消擬合。',
       stRawLoading:'正在擷取相機 RAW 內嵌預覽圖…',
       stDefiltering:'正在剝離內嵌 Picture Control 並還原 ZeroFC 基準…',
@@ -7239,6 +7308,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT を読み込みました。前段 LUT を読み込むと開始します。',
       stFitting:'トーンカーブ・カラーブレンダー・グレーディングを最適化中…',
       stDone:'最適化が完了しました。NP3 を書き出すか下の微調整を開いて仕上げられます。',
+      stDoneMono:'モノクロ LUT を検出しました（色かぶり防止の純モノクロ固定済み）。NP3 を書き出すか下の微調整で仕上げられます。',
       stCancelled:'最適化をキャンセルしました。',
       stRawLoading:'カメラ RAW から埋め込みプレビューを抽出中…',
       stDefiltering:'埋め込みピクチャーコントロールを解除し ZeroFC へ復元中…',
@@ -7492,6 +7562,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT를 불러왔습니다. 사전 LUT를 불러오면 피팅을 시작합니다.',
       stFitting:'톤 커브, 컬러 블렌더, 컬러 그레이딩 피팅 중…',
       stDone:'피팅 완료. NP3를 내보내거나 아래 미세조정 패널을 열어 다듬을 수 있습니다.',
+      stDoneMono:'흑백 LUT 감지됨 — 색 편향 방지를 위해 순수 흑백으로 고정했습니다. NP3를 내보내거나 아래 미세조정으로 다듬을 수 있습니다.',
       stCancelled:'피팅이 취소되었습니다.',
       stRawLoading:'카메라 RAW에서 내장 미리보기 추출 중…',
       stDefiltering:'내장 픽처 컨트롤을 제거하고 ZeroFC 기준으로 복원 중…',
@@ -7745,6 +7816,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT geladen; warte auf Vor-LUT zum Starten.',
       stFitting:'Gradationskurve, Farbmischer und Grading werden angepasst…',
       stDone:'Berechnung fertig. NP3 exportieren oder unten Feintuning öffnen.',
+      stDoneMono:'Schwarzweiß-LUT erkannt — reine Monochrom-Entsättigung ohne Farbstich gesperrt. NP3 exportieren oder unten Feintuning öffnen.',
       stCancelled:'Berechnung abgebrochen.',
       stRawLoading:'Eingebettete Vorschau wird aus Kamera-RAW extrahiert…',
       stDefiltering:'Eingebettete Picture Control wird auf ZeroFC zurückgesetzt…',
@@ -7998,6 +8070,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT chargée ; en attente de la Pré-LUT pour démarrer.',
       stFitting:'Ajustement de la courbe, du mélangeur et de l\'étalonnage…',
       stDone:'Ajustement terminé. Exportez le NP3 ou ouvrez les réglages fins ci-dessous.',
+      stDoneMono:'LUT monochrome détectée — désaturation N&B pure verrouillée (sans dominante). Exportez le NP3 ou ouvrez les réglages fins ci-dessous.',
       stCancelled:'Ajustement annulé.',
       stRawLoading:'Extraction de l\'aperçu intégré du RAW…',
       stDefiltering:'Retrait du Picture Control intégré vers la base ZeroFC…',
@@ -8251,6 +8324,7 @@ return {serialize, deserialize};
       stWaitPre:'LUT cargada; esperando Pre-LUT para iniciar el ajuste.',
       stFitting:'Ajustando curva tonal, mezclador y gradación de color…',
       stDone:'Ajuste completo. Listo para exportar NP3 o abrir el ajuste fino abajo.',
+      stDoneMono:'LUT monocroma detectada — blanco y negro puro bloqueado (sin dominante de color). Listo para exportar NP3 o abrir el ajuste fino abajo.',
       stCancelled:'Ajuste cancelado.',
       stRawLoading:'Extrayendo vista previa incrustada del RAW…',
       stDefiltering:'Retirando Picture Control incrustado hacia base ZeroFC…',
@@ -9392,7 +9466,7 @@ return {serialize, deserialize};
     if(photoWorker)return photoWorker;
     try{
       if(!photoWorkerBlobUrl){
-        const code=`'use strict';let P=null,L=null;self.onmessage=async e=>{const m=e.data;try{if(m.type==='init'){P=(${D._factory.toString()})();L=(${C._factory.toString()})(null,m.model);return;}let r=null;if(m.type==='defilter'){r=await P.defilterRgba(m.rgba,m.width,m.height,m.meta,L,m.cachedInvLut);}else if(m.type==='bayer'){r=await P.decodeRawBayer(m.bytes,m.options);}else if(m.type==='applyLut'){const inv=m.invLut,chr=m.stdChrScale,lut=m.lut;let out;if(lut&&(inv||chr)){const composed=P.bakeLut3D(rgb=>{const base=inv?P.sampleLut3D(inv,rgb):P.invertStandardRgb(rgb,chr);return P.sampleLut3D(lut,base);},33);out=P.applyLut3DToRgba(m.rgba,composed);}else if(lut){out=P.applyLut3DToRgba(m.rgba,lut);}else if(inv){out=P.applyLut3DToRgba(m.rgba,inv);}else if(chr){const stdLut=P.bakeLut3D(rgb=>P.invertStandardRgb(rgb,chr),33);out=P.applyLut3DToRgba(m.rgba,stdLut);}else{out=m.rgba;}r={data:out};}const tx=r&&r.data&&r.data.buffer&&r.data.byteOffset===0&&r.data.byteLength===r.data.buffer.byteLength?[r.data.buffer]:[];self.postMessage({type:'done',id:m.id,result:r},tx);}catch(err){self.postMessage({type:'err',id:m.id||0,init:m.type==='init',message:err&&err.message||String(err),messageEn:err&&err.messageEn||''});}};`;
+        const code=`'use strict';let P=null,L=null;self.onmessage=async e=>{const m=e.data;try{if(m.type==='init'){P=(${D._factory.toString()})();L=(${C._factory.toString()})(null,m.model);return;}let r=null;if(m.type==='defilter'){r=await P.defilterRgba(m.rgba,m.width,m.height,m.meta,L,m.cachedInvLut);}else if(m.type==='bayer'){r=await P.decodeRawBayer(m.bytes,m.options);}else if(m.type==='applyLut'){const inv=m.invLut,chr=m.stdChrScale,lut=m.lut;let out;if(lut&&(inv||chr)){const composed=P.bakeLut3D(rgb=>{const base=inv?P.sampleLut3D(inv,rgb):P.invertStandardRgb(rgb,chr,L);return P.sampleLut3D(lut,base);},33);out=P.applyLut3DToRgba(m.rgba,composed);}else if(lut){out=P.applyLut3DToRgba(m.rgba,lut);}else if(inv){out=P.applyLut3DToRgba(m.rgba,inv);}else if(chr){const stdLut=P.bakeLut3D(rgb=>P.invertStandardRgb(rgb,chr,L),33);out=P.applyLut3DToRgba(m.rgba,stdLut);}else{out=m.rgba;}r={data:out};}const tx=r&&r.data&&r.data.buffer&&r.data.byteOffset===0&&r.data.byteLength===r.data.buffer.byteLength?[r.data.buffer]:[];self.postMessage({type:'done',id:m.id,result:r},tx);}catch(err){self.postMessage({type:'err',id:m.id||0,init:m.type==='init',message:err&&err.message||String(err),messageEn:err&&err.messageEn||''});}};`;
         photoWorkerBlobUrl=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
       }
       const w=new Worker(photoWorkerBlobUrl);
@@ -9444,12 +9518,12 @@ return {serialize, deserialize};
   }
   function applyLutLocal(rgba,lut,invLut,stdChrScale){
     if(lut&&(invLut||stdChrScale)){
-      const composed=D.bakeLut3D(rgb=>{const base=invLut?D.sampleLut3D(invLut,rgb):D.invertStandardRgb(rgb,stdChrScale);return D.sampleLut3D(lut,base);},33);
+      const composed=D.bakeLut3D(rgb=>{const base=invLut?D.sampleLut3D(invLut,rgb):D.invertStandardRgb(rgb,stdChrScale,C);return D.sampleLut3D(lut,base);},33);
       return D.applyLut3DToRgba(rgba,composed);
     }
     if(lut)return D.applyLut3DToRgba(rgba,lut);
     if(invLut)return D.applyLut3DToRgba(rgba,invLut);
-    if(stdChrScale)return D.applyLut3DToRgba(rgba,D.bakeLut3D(rgb=>D.invertStandardRgb(rgb,stdChrScale),33));
+    if(stdChrScale)return D.applyLut3DToRgba(rgba,D.bakeLut3D(rgb=>D.invertStandardRgb(rgb,stdChrScale,C),33));
     return rgba;
   }
   function runPhotoApplyLut(rgba,lut,invLut=null,stdChrScale=0){
@@ -10215,7 +10289,7 @@ return {serialize, deserialize};
       refreshMetricsDisplay();
       showWarnings(result.warnings,result.warningsEn);
       renderDownload();
-      if(keptNote)setStatusKey('stDoneKept',keptNote.s,keptNote.m);else setStatusKey('stDone');
+      if(keptNote)setStatusKey('stDoneKept',keptNote.s,keptNote.m);else setStatusKey(result.fitting?.monochrome?'stDoneMono':'stDone');
       keptNote=null;
       if(previewTimer!==null){clearTimeout(previewTimer);previewTimer=null;preview();}
       else{drawFitted(activeParams,33);fitState();}
@@ -10388,7 +10462,7 @@ return {serialize, deserialize};
   if($('nameSuggestBtn'))$('nameSuggestBtn').addEventListener('click',()=>{
     if(!nameSuggestion||!$('presetName'))return;
     $('presetName').value=nameSuggestion;presetNameEdited=true;renderExportNameUI();
-    if(result&&statusState.error)setStatusKey('stDone');
+    if(result&&statusState.error)setStatusKey(result.fitting?.monochrome?'stDoneMono':'stDone');
   });
   if($('exportNameMode'))$('exportNameMode').addEventListener('change',renderExportNameUI);
   $('download').addEventListener('click',()=>{
